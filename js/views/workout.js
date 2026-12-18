@@ -273,7 +273,7 @@
       dock.style.bottom = '1px';
       void dock.offsetHeight;
       dock.style.bottom = '';
-      ctx.el.style.setProperty('--dock-h', dock.offsetHeight + 'px');
+      if (dock.offsetHeight) ctx.el.style.setProperty('--dock-h', dock.offsetHeight + 'px');
     }
     function onFocusChange() { setTimeout(syncDock, 0); }
     document.addEventListener('focusin', onFocusChange);
