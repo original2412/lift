@@ -256,9 +256,38 @@
     document.getElementById('app').appendChild(dock);
     let dockTime = null, dockProg = null;
 
+    // iPhone: the dock is position:fixed at the bottom, and iOS Safari can
+    // leave a fixed element where the top of the keyboard was after the
+    // keyboard closes, so it floats mid-screen over the sets. Step the dock
+    // aside while a field is being typed in (it would cover that row anyway),
+    // and when the keyboard goes away nudge it so iOS lays it out again at
+    // the real bottom.
+    const vv = window.visualViewport;
+    function isTyping() {
+      const f = document.activeElement;
+      return !!f && f !== document.body && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName) && ctx.el.contains(f);
+    }
+    function syncDock() {
+      dock.classList.toggle('typing', isTyping());
+      if (dock.hidden) return;
+      dock.style.bottom = '1px';
+      void dock.offsetHeight;
+      dock.style.bottom = '';
+      if (dock.offsetHeight) ctx.el.style.setProperty('--dock-h', dock.offsetHeight + 'px');
+    }
+    function onFocusChange() { setTimeout(syncDock, 0); }
+    document.addEventListener('focusin', onFocusChange);
+    document.addEventListener('focusout', onFocusChange);
+    if (vv) vv.addEventListener('resize', syncDock);
+    window.addEventListener('resize', syncDock);
+
     ctx.onLeave(function () {
       clearInterval(tick);
       document.removeEventListener('visibilitychange', onVis);
+      document.removeEventListener('focusin', onFocusChange);
+      document.removeEventListener('focusout', onFocusChange);
+      if (vv) vv.removeEventListener('resize', syncDock);
+      window.removeEventListener('resize', syncDock);
       try { if (wake) wake.release(); } catch (e) {}
       dock.remove();
       ctx.el.classList.remove('has-dock');
@@ -414,6 +443,7 @@
           el('button.skip', { text: 'Skip', onclick: stopRest })
         ]));
       }
+      syncDock();
       updateClocks();
     }
 
@@ -676,6 +706,11 @@
       }
 
       function toggleDone(st, si) {
+        // Tapping ✓ on iPhone leaves the number field focused with the
+        // keyboard up. Blur it first so its value is saved and the keyboard
+        // closes before the rows re-render and the rest dock appears.
+        const f = document.activeElement;
+        if (f && f !== document.body && card.contains(f) && f.blur) f.blur();
         st.done = !st.done;
         st._pr = null;
         if (st.done) {

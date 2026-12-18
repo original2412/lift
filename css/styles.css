@@ -271,7 +271,10 @@ select.input { appearance: none; -webkit-appearance: none; }
   background: var(--bg-elev-2); border: 1px solid var(--line); font-weight: 700; font-size: 15px;
 }
 .rest-dock button.skip { background: var(--accent); border-color: var(--accent); color: #fff; }
-.view.has-dock { padding-bottom: calc(var(--safe-bottom) + 110px); }
+/* while a field is being typed in, the keyboard is up: keep the dock out of the way */
+.rest-dock.typing { visibility: hidden; }
+/* room under the last set so nothing hides behind the dock (height measured in workout.js) */
+.view.has-dock { padding-bottom: calc(var(--dock-h, calc(var(--safe-bottom) + 110px)) + 16px); }
 .rest-link { background: none; color: var(--text-faint); font-size: 12px; padding: 6px 4px; }
 
 /* progression target */
